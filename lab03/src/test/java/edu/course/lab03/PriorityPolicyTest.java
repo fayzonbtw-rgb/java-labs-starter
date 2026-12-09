@@ -52,4 +52,31 @@ class PriorityPolicyTest {
         TaskPrioritizer byStatus = new TaskPrioritizer(new StatusPriorityPolicy());
         assertEquals(heavyBlockedTask, byStatus.pickHigherPriority(quickDoneTask, heavyBlockedTask));
     }
+    @Test
+    void deadlinePriorityPolicyGivesHigherPriorityToCloserDeadlineAndZeroToDone() {
+        DeadlinePriorityPolicy policy = new DeadlinePriorityPolicy(10);
+        ProjectTask urgentTask = new ProjectTask("Hotfix deploy", 2, TaskStatus.IN_PROGRESS);
+        ProjectTask laterTask = new ProjectTask("Write docs", 8, TaskStatus.BACKLOG);
+        ProjectTask doneTask = new ProjectTask("Old ticket", 1, TaskStatus.DONE);
+
+        assertTrue(policy.calculatePriority(urgentTask, 2) > policy.calculatePriority(laterTask, 7));
+        assertEquals(0, policy.calculatePriority(doneTask, 1));
+    }
+
+    @Test
+    void deadlinePriorityPolicyRejectsInvalidInput() {
+        assertThrows(IllegalArgumentException.class, () -> new DeadlinePriorityPolicy(0));
+        DeadlinePriorityPolicy policy = new DeadlinePriorityPolicy(5);
+        assertThrows(IllegalArgumentException.class, () -> policy.calculatePriority(null, 2));
+        assertThrows(IllegalArgumentException.class, () -> policy.calculatePriority(null));
+    }
+
+    @Test
+    void taskPrioritizerWorksWithDeadlinePolicy() {
+        ProjectTask soonTask = new ProjectTask("Fix auth", 2, TaskStatus.IN_PROGRESS);
+        ProjectTask farTask = new ProjectTask("Big refactor", 15, TaskStatus.BACKLOG);
+
+        TaskPrioritizer prioritizer = new TaskPrioritizer(new DeadlinePriorityPolicy(14));
+        assertEquals(soonTask, prioritizer.pickHigherPriority(soonTask, farTask));
+    }
 }
